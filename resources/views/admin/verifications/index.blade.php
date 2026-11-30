@@ -203,8 +203,11 @@
                         <span style="color: #6B756E;">Jadwal</span>
                         <span>{{ date('d M Y', strtotime($selectedItem->trip_date)) }} · 08.00 WIB</span>
 
+                        @php
+                            $verifIsPaket = stripos($selectedItem->package_name ?? '', 'jeep') !== false;
+                        @endphp
                         <span style="color: #6B756E;">Jumlah</span>
-                        <span>{{ $selectedItem->participant_count }} peserta × Rp{{ number_format($selectedItem->package_price, 0, ',', '.') }}</span>
+                        <span>{{ $selectedItem->participant_count }} {{ $verifIsPaket ? 'paket' : 'peserta' }} × Rp{{ number_format($selectedItem->package_price, 0, ',', '.') }}</span>
 
                         <span style="color: #6B756E;">Metode</span>
                         <span>{{ $selectedItem->payment_method }}</span>

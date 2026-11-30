@@ -157,9 +157,16 @@
                         <h4 style="font-size: 1.15rem; color: var(--primary); margin-bottom: 6px;">
                             {{ $booking->package->name ?? 'Paket Wisata Sentul' }}
                         </h4>
+                        @php
+                            $isPerPaketPay = $booking->package ? $booking->package->is_per_paket : false;
+                            $kapasitasPay = $booking->package ? $booking->package->display_capacity : 4;
+                        @endphp
                         <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.88rem; color: var(--text-muted); margin-top: 12px;">
                             <div><i class="bi bi-calendar-event"></i> Tanggal Trip: <strong>{{ \Carbon\Carbon::parse($booking->trip_date)->translatedFormat('d F Y') }}</strong></div>
-                            <div><i class="bi bi-people"></i> Jumlah Peserta: <strong>{{ $booking->participant_count }} Orang</strong></div>
+                            <div>
+                                <i class="bi bi-people"></i> {{ $isPerPaketPay ? 'Jumlah Paket:' : 'Jumlah Peserta:' }}
+                                <strong>{{ $isPerPaketPay ? $booking->participant_count . ' Paket (Maks. ' . ($booking->participant_count * $kapasitasPay) . ' Orang)' : $booking->participant_count . ' Orang' }}</strong>
+                            </div>
                             <div><i class="bi bi-person"></i> Atas Nama: <strong>{{ $booking->customer_name }}</strong></div>
                             <div><i class="bi bi-whatsapp"></i> No. WA: <strong>{{ $booking->customer_phone }}</strong></div>
                         </div>

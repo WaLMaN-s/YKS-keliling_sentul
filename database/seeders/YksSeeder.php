@@ -272,10 +272,15 @@ class YksSeeder extends Seeder
         // 5. Data SDD: Add-On, Unit Armada, Rekening, Ketentuan, & Konten Situs
         if (\Illuminate\Support\Facades\Schema::hasTable('yks_addons')) {
             // Update satuan_harga & kapasitas_peserta pada paket Jeep
-            DB::table('yks_packages')->where('id', 5)->update([
-                'satuan_harga' => 'per_unit',
-                'kapasitas_peserta' => 4,
-            ]);
+            DB::table('yks_packages')
+                ->where(function ($q) {
+                    $q->where('name', 'like', '%Jeep%')
+                      ->orWhere('slug', 'like', '%jeep%');
+                })
+                ->update([
+                    'satuan_harga' => 'per_unit',
+                    'kapasitas_peserta' => 4,
+                ]);
 
             DB::table('yks_addons')->insert([
                 ['id' => 1, 'nama_addon' => 'Sepatu Safety / Boot Trail', 'harga' => 100000, 'keterangan' => 'Sewa sepatu boot safety khusus medan off-road & lumpur', 'is_aktif' => true, 'created_at' => now(), 'updated_at' => now()],

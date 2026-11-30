@@ -51,13 +51,25 @@
                             <select name="package_id" id="packageSelect" onchange="onPackageChange(this)" class="form-control" style="font-weight: 700; color: var(--primary);">
                                 @if(isset($allPackages))
                                     @foreach ($allPackages as $p)
-                                        <option value="{{ $p->id }}" data-price="{{ $p->price }}" data-name="{{ $p->name }}" data-duration="{{ $p->duration }}" {{ $package->id == $p->id ? 'selected' : '' }}>
-                                            {{ $p->name }} (Rp {{ number_format($p->price, 0, ',', '.') }})
+                                        <option value="{{ $p->id }}"
+                                                data-price="{{ $p->price }}"
+                                                data-name="{{ $p->name }}"
+                                                data-duration="{{ $p->duration }}"
+                                                data-unit-type="{{ $p->is_per_paket ? 'paket' : 'pax' }}"
+                                                data-capacity="{{ $p->display_capacity }}"
+                                                {{ old('package_id', $package->id) == $p->id ? 'selected' : '' }}>
+                                            {{ $p->name }} (Rp {{ number_format($p->price, 0, ',', '.') }} / {{ $p->is_per_paket ? 'paket' : 'pax' }})
                                         </option>
                                     @endforeach
                                 @else
-                                    <option value="{{ $package->id }}" data-price="{{ $package->price }}" data-name="{{ $package->name }}" data-duration="{{ $package->duration }}" selected>
-                                        {{ $package->name }} (Rp {{ number_format($package->price, 0, ',', '.') }})
+                                    <option value="{{ $package->id }}"
+                                            data-price="{{ $package->price }}"
+                                            data-name="{{ $package->name }}"
+                                            data-duration="{{ $package->duration }}"
+                                            data-unit-type="{{ $package->is_per_paket ? 'paket' : 'pax' }}"
+                                            data-capacity="{{ $package->display_capacity }}"
+                                            selected>
+                                        {{ $package->name }} (Rp {{ number_format($package->price, 0, ',', '.') }} / {{ $package->is_per_paket ? 'paket' : 'pax' }})
                                     </option>
                                 @endif
                             </select>
@@ -119,14 +131,19 @@
                         @enderror
                     </div>
 
-                    <div class="form-group" style="margin-bottom: 22px; max-width: 300px;">
-                        <label class="form-label">Jumlah Peserta / Unit <span class="text-accent">*</span></label>
-                        <div style="display: flex; gap: 8px;">
+                    <div class="form-group" style="margin-bottom: 22px; max-width: 360px;">
+                        <label class="form-label" id="countFieldLabel">
+                            {{ $package->is_per_paket ? 'Jumlah Paket / Unit Jeep' : 'Jumlah Peserta' }} <span class="text-accent">*</span>
+                        </label>
+                        <div style="display: flex; gap: 8px; max-width: 280px;">
                             <button type="button" onclick="adjustCount(-1)" class="btn btn-outline" style="padding: 0 16px; font-weight: 800;">-</button>
                             <input type="number" id="participantCount" name="participant_count" class="form-control" style="text-align: center; font-weight: 800;" min="1" max="100" 
                                    value="{{ old('participant_count', 1) }}">
                             <button type="button" onclick="adjustCount(1)" class="btn btn-outline" style="padding: 0 16px; font-weight: 800;">+</button>
                         </div>
+                        <small id="countHelperNote" style="display: {{ $package->is_per_paket ? 'block' : 'none' }}; color: var(--text-muted); font-size: 0.78rem; margin-top: 6px;">
+                            Harga dihitung per paket/unit Jeep (kapasitas maks. {{ $package->display_capacity }} orang per paket).
+                        </small>
                     </div>
 
                     <div class="form-group" style="margin-bottom: 24px;">
@@ -230,23 +247,23 @@
                 <div>
                     <div class="booking-summary-sidebar">
                         <span class="section-tag" style="margin-bottom: 6px;">━ &nbsp; RINGKASAN TRIP</span>
-                        <h4 style="font-size: 1.3rem; color: var(--primary); margin-bottom: 16px;">
+                        <h4 id="summaryPackageName" style="font-size: 1.3rem; color: var(--primary); margin-bottom: 16px;">
                             {{ $package->name }}
                         </h4>
 
                         <div style="font-size: 0.85rem; color: var(--text-muted); display: flex; gap: 14px; margin-bottom: 20px;">
-                            <span><i class="bi bi-clock"></i> {{ $package->duration }}</span>
+                            <span><i class="bi bi-clock"></i> <span id="summaryDurationText">{{ $package->duration }}</span></span>
                             <span><i class="bi bi-geo-alt"></i> Sentul</span>
                         </div>
 
                         <div style="background-color: var(--bg-body); border-radius: var(--radius-md); padding: 20px; margin-bottom: 24px;">
                             <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 8px;">
-                                <span style="color: var(--text-muted);">Biaya Paket / pax</span>
-                                <strong>Rp {{ number_format($package->price, 0, ',', '.') }}</strong>
+                                <span id="summaryUnitLabel" style="color: var(--text-muted);">{{ $package->is_per_paket ? 'Biaya per Paket' : 'Biaya Paket / pax' }}</span>
+                                <strong id="summaryBasePrice">Rp {{ number_format($package->price, 0, ',', '.') }}</strong>
                             </div>
                             <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 8px;">
-                                <span style="color: var(--text-muted);">Jumlah Peserta</span>
-                                <strong id="summaryCount">1 orang</strong>
+                                <span id="summaryCountLabel" style="color: var(--text-muted);">{{ $package->is_per_paket ? 'Jumlah Paket' : 'Jumlah Peserta' }}</span>
+                                <strong id="summaryCount">{{ $package->is_per_paket ? '1 paket (Maks. ' . $package->display_capacity . ' org)' : '1 orang' }}</strong>
                             </div>
                             <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 8px;">
                                 <span style="color: var(--text-muted);">Subtotal Paket</span>
@@ -286,15 +303,52 @@
 
 @section('scripts')
 <script>
-    let basePrice = {{ $package->price }};
+    let basePrice = {{ (int) $package->price }};
+    let unitType = "{{ $package->is_per_paket ? 'paket' : 'pax' }}";
+    let unitCapacity = {{ (int) $package->display_capacity }};
     const inputCount = document.getElementById('participantCount');
+    const summaryPackageName = document.getElementById('summaryPackageName');
+    const summaryDurationText = document.getElementById('summaryDurationText');
+    const summaryUnitLabel = document.getElementById('summaryUnitLabel');
+    const summaryBasePrice = document.getElementById('summaryBasePrice');
+    const summaryCountLabel = document.getElementById('summaryCountLabel');
     const summaryCount = document.getElementById('summaryCount');
     const summaryTotal = document.getElementById('summaryTotal');
+    const countFieldLabel = document.getElementById('countFieldLabel');
+    const countHelperNote = document.getElementById('countHelperNote');
     const packageSelect = document.getElementById('packageSelect');
 
     function onPackageChange(sel) {
+        if (!sel || sel.selectedIndex < 0) return;
         const opt = sel.options[sel.selectedIndex];
-        basePrice = parseInt(opt.getAttribute('data-price')) || basePrice;
+        basePrice = parseInt(opt.getAttribute('data-price')) || 0;
+        unitType = opt.getAttribute('data-unit-type') || 'pax';
+        unitCapacity = parseInt(opt.getAttribute('data-capacity')) || (unitType === 'paket' ? 4 : 1);
+
+        const pkgName = opt.getAttribute('data-name') || '';
+        const pkgDuration = opt.getAttribute('data-duration') || '';
+
+        if (summaryPackageName && pkgName) summaryPackageName.textContent = pkgName;
+        if (summaryDurationText && pkgDuration) summaryDurationText.textContent = pkgDuration;
+        if (summaryBasePrice) summaryBasePrice.textContent = 'Rp ' + basePrice.toLocaleString('id-ID');
+
+        if (unitType === 'paket') {
+            if (summaryUnitLabel) summaryUnitLabel.textContent = 'Biaya per Paket';
+            if (summaryCountLabel) summaryCountLabel.textContent = 'Jumlah Paket';
+            if (countFieldLabel) countFieldLabel.innerHTML = 'Jumlah Paket / Unit Jeep <span class="text-accent">*</span>';
+            if (countHelperNote) {
+                countHelperNote.style.display = 'block';
+                countHelperNote.textContent = 'Harga dihitung per paket/unit Jeep (kapasitas maks. ' + unitCapacity + ' orang per paket).';
+            }
+        } else {
+            if (summaryUnitLabel) summaryUnitLabel.textContent = 'Biaya Paket / pax';
+            if (summaryCountLabel) summaryCountLabel.textContent = 'Jumlah Peserta';
+            if (countFieldLabel) countFieldLabel.innerHTML = 'Jumlah Peserta <span class="text-accent">*</span>';
+            if (countHelperNote) {
+                countHelperNote.style.display = 'none';
+            }
+        }
+
         updateSummary();
     }
 
@@ -312,7 +366,11 @@
     function updateSummary() {
         let val = parseInt(inputCount.value) || 1;
         if (val < 1) val = 1;
-        summaryCount.textContent = val + ' orang';
+        if (summaryCount) {
+            summaryCount.textContent = unitType === 'paket'
+                ? val + ' paket (Maks. ' + (val * unitCapacity) + ' org)'
+                : val + ' orang';
+        }
         let subtotalPkg = val * basePrice;
         let subtotalAddon = 0;
         document.querySelectorAll('.addon-qty-input').forEach(function(inp) {
@@ -439,6 +497,11 @@
         }
     }
 
-    document.addEventListener('DOMContentLoaded', renderBookingCalendar);
+    document.addEventListener('DOMContentLoaded', function() {
+        if (packageSelect) {
+            onPackageChange(packageSelect);
+        }
+        renderBookingCalendar();
+    });
 </script>
 @endsection

@@ -143,12 +143,14 @@
 
 <!-- Baris 3: Perlu Tindakan & Reservasi Mendatang (Figma) -->
 <div style="display: grid; grid-template-columns: 1fr 1.35fr; gap: 20px;">
-    <!-- Kolom Kiri: Perlu Tindakan (Antrean Bukti Pembayaran) -->
+    <!-- Kolom Kiri: Perlu Tindakan (Antrean Bukti Pembayaran & Pengajuan Ganti Jadwal) -->
     <div class="stat-card">
         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
             <div>
                 <h3 style="font-size: 1.05rem; font-weight: 700;">Perlu Tindakan</h3>
-                <span style="font-size: 0.8rem; color: #6B756E;">{{ count($actionRequired) }} bukti pembayaran menunggu pemeriksaan</span>
+                <span style="font-size: 0.8rem; color: #6B756E;">
+                    {{ count($actionRequired) }} verifikasi bayar · {{ isset($pendingReschedules) ? $pendingReschedules->count() : 0 }} pengajuan ganti jadwal
+                </span>
             </div>
             <a href="{{ route('admin.verifications.index') }}" style="font-size: 0.8rem; font-weight: 600; color: #F26B1D; text-decoration: none;">
                 Buka verifikasi →
@@ -156,7 +158,32 @@
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 10px;">
-            @forelse($actionRequired as $item)
+            @if(isset($pendingReschedules) && $pendingReschedules->isNotEmpty())
+                @foreach($pendingReschedules as $resReq)
+                    <div style="padding: 12px 14px; border: 1px solid #FCD34D; border-left: 3px solid #F59E0B; border-radius: 8px; background: #FFFBEB; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                        <div>
+                            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                <span style="background: #FEF3C7; color: #92400E; font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 99px; text-transform: uppercase;">Ganti Jadwal</span>
+                                <span style="font-weight: 700; font-size: 0.88rem; color: #1F3D2B;">
+                                    {{ $resReq->booking_code }} · {{ $resReq->customer_name }}
+                                </span>
+                            </div>
+                            <div style="font-size: 0.76rem; color: #78350F; margin-top: 3px;">
+                                {{ date('d M Y', strtotime($resReq->trip_date)) }} → <strong>{{ date('d M Y', strtotime($resReq->reschedule_requested_date)) }}</strong>
+                                @if($resReq->reschedule_reason)
+                                    · “{{ \Illuminate\Support\Str::limit($resReq->reschedule_reason, 45) }}”
+                                @endif
+                            </div>
+                        </div>
+                        <a href="{{ route('admin.reservations.index', ['select' => $resReq->booking_code, 'reschedule' => 'pending']) }}#reschedule-panel"
+                           style="padding: 6px 12px; border-radius: 6px; background: #F59E0B; color: #FFFFFF; font-size: 0.76rem; font-weight: 700; text-decoration: none; white-space: nowrap;">
+                            Approval →
+                        </a>
+                    </div>
+                @endforeach
+            @endif
+
+            @foreach($actionRequired as $item)
                 <div style="padding: 12px 14px; border: 1px solid #DFE4DC; border-left: 3px solid #F26B1D; border-radius: 8px; background: #FCFCFA; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
                     <div>
                         <div style="font-weight: 700; font-size: 0.88rem; color: #1F3D2B;">
@@ -171,12 +198,14 @@
                         Periksa →
                     </a>
                 </div>
-            @empty
+            @endforeach
+
+            @if($actionRequired->isEmpty() && (!isset($pendingReschedules) || $pendingReschedules->isEmpty()))
                 <div style="padding: 28px 16px; text-align: center; color: #6B756E; background: #F8F5EF; border-radius: 8px; font-size: 0.84rem;">
                     <i class="bi bi-check2-circle" style="font-size: 1.5rem; color: #1F3D2B; display: block; margin-bottom: 6px;"></i>
-                    Semua bukti pembayaran sudah diperiksa!
+                    Semua bukti pembayaran & pengajuan jadwal sudah ditindaklanjuti!
                 </div>
-            @endforelse
+            @endif
         </div>
     </div>
 

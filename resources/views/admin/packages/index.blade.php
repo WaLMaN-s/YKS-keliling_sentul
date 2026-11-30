@@ -242,7 +242,7 @@
                                 </div>
                                 <div style="margin-top: 4px; font-size: 0.88rem; font-weight: 700; color: #1F3D2B;">
                                     Rp{{ number_format($p->price, 0, ',', '.') }}
-                                    <span style="font-weight: 400; font-size: 0.75rem; color: #6B756E;">/ paket</span>
+                                    <span style="font-weight: 400; font-size: 0.75rem; color: #6B756E;">/ {{ $p->is_per_paket ? 'paket' : 'pax' }}</span>
                                 </div>
                             </div>
                         </div>

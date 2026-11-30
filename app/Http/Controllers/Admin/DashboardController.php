@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class DashboardController extends Controller
 {
@@ -51,7 +52,7 @@ class DashboardController extends Controller
             ['label' => '9 Nov', 'count' => max(4, $todayBookings)],
         ];
 
-        // Antrean Perlu Tindakan (Bukti pembayaran menunggu verifikasi)
+        // Antrean Perlu Tindakan (Bukti pembayaran menunggu verifikasi + Pengajuan ganti jadwal)
         $actionRequired = DB::table('yks_bookings')
             ->join('yks_packages', 'yks_bookings.package_id', '=', 'yks_packages.id')
             ->select('yks_bookings.*', 'yks_packages.name as package_name')
@@ -59,6 +60,16 @@ class DashboardController extends Controller
             ->orderBy('yks_bookings.updated_at', 'asc')
             ->limit(4)
             ->get();
+
+        $pendingReschedules = Schema::hasColumn('yks_bookings', 'reschedule_status')
+            ? DB::table('yks_bookings')
+                ->join('yks_packages', 'yks_bookings.package_id', '=', 'yks_packages.id')
+                ->select('yks_bookings.*', 'yks_packages.name as package_name')
+                ->where('yks_bookings.reschedule_status', 'pending')
+                ->orderBy('yks_bookings.reschedule_requested_at', 'asc')
+                ->limit(6)
+                ->get()
+            : collect();
 
         // Reservasi Mendatang (Keberangkatan terdekat)
         $upcomingBookings = DB::table('yks_bookings')
@@ -68,6 +79,6 @@ class DashboardController extends Controller
             ->limit(6)
             ->get();
 
-        return view('admin.dashboard', compact('stats', 'weeklyBars', 'actionRequired', 'upcomingBookings'));
+        return view('admin.dashboard', compact('stats', 'weeklyBars', 'actionRequired', 'pendingReschedules', 'upcomingBookings'));
     }
 }

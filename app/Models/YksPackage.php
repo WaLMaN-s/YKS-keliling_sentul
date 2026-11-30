@@ -25,4 +25,34 @@ class YksPackage extends Model
     {
         return 'Rp ' . number_format($this->price, 0, ',', '.');
     }
+
+    /**
+     * Cek apakah harga paket dihitung per paket/unit (mis. Jelajah Jeep) bukan per orang (pax).
+     */
+    public function getIsPerPaketAttribute(): bool
+    {
+        if (($this->satuan_harga ?? null) === 'per_unit') {
+            return true;
+        }
+
+        $name = strtolower((string) ($this->name ?? ''));
+        $slug = strtolower((string) ($this->slug ?? ''));
+
+        return str_contains($name, 'jeep') || str_contains($slug, 'jeep');
+    }
+
+    public function getDisplayCapacityAttribute(): int
+    {
+        $cap = (int) ($this->kapasitas_peserta ?? 1);
+        if ($this->is_per_paket && $cap <= 1) {
+            return 4;
+        }
+
+        return max(1, $cap);
+    }
+
+    public function getPriceUnitLabelAttribute(): string
+    {
+        return $this->is_per_paket ? 'paket' : 'pax';
+    }
 }

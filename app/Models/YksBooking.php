@@ -51,11 +51,16 @@ class YksBooking extends Model
     }
 
     /**
-     * Cek apakah user berhak mengubah jadwal (minimal H-2 dan status bukan Dibatalkan).
+     * Cek apakah user berhak mengajukan ganti jadwal (minimal H-2, status bukan Dibatalkan,
+     * dan tidak sedang memiliki pengajuan ganti jadwal yang masih menunggu approval admin).
      */
     public function getCanRescheduleAttribute(): bool
     {
         if ($this->payment_status === 'Dibatalkan') {
+            return false;
+        }
+
+        if (($this->reschedule_status ?? null) === 'pending') {
             return false;
         }
 
@@ -67,6 +72,11 @@ class YksBooking extends Model
         $daysDiff = \Carbon\Carbon::today()->diffInDays($tripCarbon, false);
 
         return $daysDiff >= 2;
+    }
+
+    public function getHasPendingRescheduleAttribute(): bool
+    {
+        return ($this->reschedule_status ?? null) === 'pending' && !empty($this->reschedule_requested_date);
     }
 
     public function getDaysUntilTripAttribute(): int

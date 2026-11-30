@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ isset($title) ? $title . ' — ' . config('app.name', 'YKS - Keliling Sentul') : config('app.name', 'YKS - Keliling Sentul') . ' · Petualangan Jelajah Alam & Wisata Sentul' }}</title>
     <meta name="description" content="Yuk Keliling Sentul (YKS) - Jelajahi rute perbukitan, jalur tanah offroad 4x4, curug tersembunyi, dan pesona alam Sentul bersama pemandu lokal berpengalaman.">
     
@@ -309,6 +310,34 @@
             }
         }
     };
+
+    // Sinkronisasi otomatis token CSRF agar form tidak 419 Page Expired saat pindah tab / halaman idle / browser back
+    function syncCsrfTokens() {
+        fetch("{{ route('csrf.token') }}", {
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(function(res) { return res.ok ? res.json() : null; })
+        .then(function(data) {
+            if (data && data.token) {
+                const meta = document.querySelector('meta[name="csrf-token"]');
+                if (meta) meta.setAttribute('content', data.token);
+                document.querySelectorAll('input[name="_token"]').forEach(function(inp) {
+                    inp.value = data.token;
+                });
+            }
+        })
+        .catch(function() {});
+    }
+
+    window.addEventListener('focus', syncCsrfTokens);
+    window.addEventListener('pageshow', function(e) {
+        if (e.persisted) syncCsrfTokens();
+    });
+    document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'visible') syncCsrfTokens();
+    });
+    setInterval(syncCsrfTokens, 300000);
 </script>
 @yield('scripts')
 </body>

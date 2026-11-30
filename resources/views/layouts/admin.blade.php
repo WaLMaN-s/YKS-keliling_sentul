@@ -333,6 +333,18 @@
             backdrop-filter: blur(3px);
             z-index: 1999;
         }
+        @media (max-width: 1420px) {
+            .admin-sidebar {
+                width: 228px;
+                padding: 20px 10px;
+            }
+            .admin-header {
+                padding: 12px 22px;
+            }
+            .admin-content {
+                padding: 20px 22px;
+            }
+        }
         @media (max-width: 900px) {
             .admin-mobile-toggle {
                 display: inline-flex;
@@ -369,8 +381,18 @@
             $pendingVerifCount = \Illuminate\Support\Facades\DB::table('yks_bookings')
                 ->where('payment_status', 'Menunggu Verifikasi')
                 ->count();
+            $pendingReschedulesNav = \Illuminate\Support\Facades\Schema::hasColumn('yks_bookings', 'reschedule_status')
+                ? \Illuminate\Support\Facades\DB::table('yks_bookings')
+                    ->where('reschedule_status', 'pending')
+                    ->orderBy('reschedule_requested_at', 'asc')
+                    ->select('booking_code', 'customer_name', 'trip_date', 'reschedule_requested_date')
+                    ->get()
+                : collect();
+            $pendingRescheduleCount = $pendingReschedulesNav->count();
         } catch (\Throwable $e) {
             $pendingVerifCount = 0;
+            $pendingReschedulesNav = collect();
+            $pendingRescheduleCount = 0;
         }
     @endphp
 
@@ -419,6 +441,9 @@
                         <i class="bi bi-journal-check"></i>
                         <span>Data Reservasi</span>
                     </span>
+                    @if($pendingRescheduleCount > 0)
+                        <span class="nav-badge" style="background: #F59E0B;" title="{{ $pendingRescheduleCount }} pengajuan ganti jadwal menunggu approval">{{ $pendingRescheduleCount }}</span>
+                    @endif
                 </a>
             </li>
             <li>
@@ -505,14 +530,44 @@
 
         <section class="admin-content">
             @if(session('success'))
-                <div style="background: #EAF0E7; border-left: 4px solid #1F3D2B; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 0.86rem; color: #1F3D2B; font-weight: 500;">
-                    <i class="bi bi-check-circle-fill" style="margin-right: 6px;"></i> {{ session('success') }}
+                <div style="background: #EAF0E7; border-left: 4px solid #1F3D2B; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 0.86rem; color: #1F3D2B; font-weight: 500; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                    <span><i class="bi bi-check-circle-fill" style="margin-right: 6px;"></i> {{ session('success') }}</span>
+                    @if(session('wa_notify_url'))
+                        <a href="{{ session('wa_notify_url') }}" target="_blank" style="background: #25D366; color: #FFFFFF; padding: 6px 12px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; text-decoration: none; white-space: nowrap;">
+                            <i class="bi bi-whatsapp"></i> {{ session('wa_notify_label') ?? 'Kirim Notifikasi WA' }} ↗
+                        </a>
+                    @endif
                 </div>
             @endif
 
             @if(session('warning'))
-                <div style="background: #FEEFE6; border-left: 4px solid #F26B1D; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 0.86rem; color: #B2450A; font-weight: 500;">
-                    <i class="bi bi-exclamation-triangle-fill" style="margin-right: 6px;"></i> {{ session('warning') }}
+                <div style="background: #FEEFE6; border-left: 4px solid #F26B1D; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 0.86rem; color: #B2450A; font-weight: 500; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                    <span><i class="bi bi-exclamation-triangle-fill" style="margin-right: 6px;"></i> {{ session('warning') }}</span>
+                    @if(session('wa_notify_url'))
+                        <a href="{{ session('wa_notify_url') }}" target="_blank" style="background: #25D366; color: #FFFFFF; padding: 6px 12px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; text-decoration: none; white-space: nowrap;">
+                            <i class="bi bi-whatsapp"></i> {{ session('wa_notify_label') ?? 'Kirim Notifikasi WA' }} ↗
+                        </a>
+                    @endif
+                </div>
+            @endif
+
+            @if($pendingRescheduleCount > 0)
+                <div style="background: #FFFBEB; border: 1px solid #FCD34D; border-left: 4px solid #F59E0B; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.84rem; color: #92400E;">
+                        <i class="bi bi-bell-fill" style="color: #D97706; font-size: 1rem;"></i>
+                        <strong>{{ $pendingRescheduleCount }} Pengajuan Ganti Jadwal Menunggu Approval:</strong>
+                        @foreach($pendingReschedulesNav->take(3) as $prNav)
+                            <a href="{{ route('admin.reservations.index', ['select' => $prNav->booking_code, 'reschedule' => 'pending']) }}#reschedule-panel"
+                               style="display: inline-flex; align-items: center; gap: 5px; background: #FFFFFF; border: 1px solid #F59E0B; color: #92400E; padding: 3px 9px; border-radius: 99px; font-size: 0.76rem; font-weight: 700; text-decoration: none;">
+                                <span>{{ $prNav->booking_code }} · {{ $prNav->customer_name }}</span>
+                                <span style="color: #D97706;">(→ {{ date('d M', strtotime($prNav->reschedule_requested_date)) }})</span>
+                            </a>
+                        @endforeach
+                    </div>
+                    <a href="{{ route('admin.reservations.index', ['reschedule' => 'pending']) }}"
+                       style="font-size: 0.78rem; font-weight: 700; color: #B45309; text-decoration: none; white-space: nowrap;">
+                        Tinjau Semua ({{ $pendingRescheduleCount }}) →
+                    </a>
                 </div>
             @endif
 
@@ -527,6 +582,28 @@
             if (sidebar) sidebar.classList.toggle('open');
             if (backdrop) backdrop.classList.toggle('open');
         }
+
+        function syncAdminCsrfTokens() {
+            fetch("{{ route('csrf.token') }}", {
+                credentials: 'same-origin',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(function(res) { return res.ok ? res.json() : null; })
+            .then(function(data) {
+                if (data && data.token) {
+                    document.querySelectorAll('input[name="_token"]').forEach(function(inp) {
+                        inp.value = data.token;
+                    });
+                }
+            })
+            .catch(function() {});
+        }
+
+        window.addEventListener('focus', syncAdminCsrfTokens);
+        document.addEventListener('visibilitychange', function() {
+            if (document.visibilityState === 'visible') syncAdminCsrfTokens();
+        });
+        setInterval(syncAdminCsrfTokens, 300000);
     </script>
 </body>
 </html>

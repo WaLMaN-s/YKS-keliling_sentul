@@ -342,15 +342,23 @@ class BookingController extends Controller
     }
 
     /**
-     * Pelanggan Mengubah Jadwal Trip (Reschedule Mandiri Maksimal H-2)
+     * Pelanggan Mengajukan Perubahan Jadwal Trip (Reschedule Mandiri Minimal H-2 -> Menunggu Approval Admin)
      */
     public function reschedule(Request $request, $booking_code)
     {
         $booking = YksBooking::where('booking_code', $booking_code)->firstOrFail();
 
+        if (($booking->reschedule_status ?? null) === 'pending') {
+            $pendingTarget = $booking->reschedule_requested_date
+                ? \Carbon\Carbon::parse($booking->reschedule_requested_date)->translatedFormat('d M Y')
+                : '-';
+            return redirect()->route('booking.track', ['kode' => $booking->booking_code])
+                ->with('warning', "Anda masih memiliki pengajuan perubahan jadwal ke tanggal {$pendingTarget} yang sedang Menunggu Persetujuan Admin.");
+        }
+
         if (!$booking->can_reschedule) {
             return redirect()->route('booking.track', ['kode' => $booking->booking_code])
-                ->with('error', 'Perubahan jadwal mandiri hanya dapat dilakukan minimal H-2 sebelum hari kegiatan. Untuk perubahan H-1 atau hari kegiatan, silakan hubungi Admin via WhatsApp.');
+                ->with('error', 'Pengajuan perubahan jadwal mandiri hanya dapat dilakukan minimal H-2 sebelum hari kegiatan. Untuk perubahan H-1 atau hari kegiatan, silakan hubungi Admin via WhatsApp.');
         }
 
         $minNewDate = now()->addDays(2)->format('Y-m-d');
@@ -369,7 +377,7 @@ class BookingController extends Controller
         if (!\Carbon\Carbon::parse($newDateStr)->isWeekend()) {
             return redirect()->route('booking.track', ['kode' => $booking->booking_code])
                 ->withErrors(['new_trip_date' => 'Perubahan jadwal hanya tersedia untuk hari Sabtu dan Minggu.'])
-                ->with('error', 'Maaf, perubahan jadwal mandiri hanya dapat dipindahkan ke hari Sabtu atau Minggu.');
+                ->with('error', 'Maaf, perubahan jadwal mandiri hanya dapat diajukan ke hari Sabtu atau Minggu.');
         }
 
         if ($newDateStr === $currentDateStr) {
@@ -378,9 +386,11 @@ class BookingController extends Controller
         }
 
         $schedulePath = storage_path('app/yks_schedules.json');
+        $dailyCapacity = 12;
         if (file_exists($schedulePath)) {
             $scheduleConfig = json_decode(file_get_contents($schedulePath), true);
             $blockedDates = $scheduleConfig['blocked_dates'] ?? [];
+            $dailyCapacity = (int) ($scheduleConfig['daily_capacity'] ?? 12);
             if (isset($blockedDates[$newDateStr])) {
                 $blockReason = $blockedDates[$newDateStr];
                 return redirect()->route('booking.track', ['kode' => $booking->booking_code])
@@ -388,18 +398,62 @@ class BookingController extends Controller
             }
         }
 
+        $existingOnTarget = YksBooking::whereDate('trip_date', $newDateStr)
+            ->where('payment_status', '!=', 'Dibatalkan')
+            ->where('id', '!=', $booking->id)
+            ->count();
+
+        if ($existingOnTarget >= $dailyCapacity) {
+            return redirect()->route('booking.track', ['kode' => $booking->booking_code])
+                ->with('error', "Kuota jadwal pada tanggal {$newDateStr} sudah penuh ({$dailyCapacity} slot). Silakan pilih tanggal akhir pekan lain.");
+        }
+
         $oldDateFormatted = \Carbon\Carbon::parse($booking->trip_date)->translatedFormat('d M Y');
-        $newDateFormatted = \Carbon\Carbon::parse($validated['new_trip_date'])->translatedFormat('d M Y');
-        $reasonText = !empty($validated['reschedule_reason']) ? ' (Alasan: ' . trim($validated['reschedule_reason']) . ')' : '';
+        $newDateFormatted = \Carbon\Carbon::parse($newDateStr)->translatedFormat('d M Y');
+        $reasonClean = !empty($validated['reschedule_reason']) ? trim($validated['reschedule_reason']) : null;
+        $reasonText = $reasonClean ? ' (Alasan: ' . $reasonClean . ')' : '';
         $timestamp = now()->format('d/m/Y H:i');
 
-        $logEntry = "\n[Ganti Jadwal: Diubah dari {$oldDateFormatted} ke {$newDateFormatted} oleh Pelanggan pada {$timestamp}{$reasonText}]";
+        $logEntry = "\n[Ajukan Ganti Jadwal: Dari {$oldDateFormatted} ke {$newDateFormatted} oleh Pelanggan pada {$timestamp}{$reasonText} — Menunggu Approval Admin]";
 
-        $booking->trip_date = $validated['new_trip_date'];
-        $booking->notes = ($booking->notes ?? '') . $logEntry;
-        $booking->save();
+        DB::transaction(function () use ($booking, $currentDateStr, $newDateStr, $reasonClean, $logEntry) {
+            $locked = YksBooking::where('id', $booking->id)->lockForUpdate()->firstOrFail();
+
+            if (($locked->reschedule_status ?? null) === 'pending') {
+                return;
+            }
+
+            if (Schema::hasColumn('yks_bookings', 'reschedule_status')) {
+                $locked->reschedule_status = 'pending';
+                $locked->reschedule_previous_date = $currentDateStr;
+                $locked->reschedule_requested_date = $newDateStr;
+                $locked->reschedule_reason = $reasonClean;
+                $locked->reschedule_admin_note = null;
+                $locked->reschedule_requested_at = now();
+                $locked->reschedule_responded_at = null;
+                $locked->reschedule_admin_id = null;
+            } else {
+                // Fallback jika migrasi belum dijalankan
+                $locked->trip_date = $newDateStr;
+            }
+
+            $locked->notes = trim(($locked->notes ?? '') . $logEntry);
+            $locked->save();
+
+            if (Schema::hasTable('yks_reschedule_requests')) {
+                DB::table('yks_reschedule_requests')->insert([
+                    'booking_id' => $locked->id,
+                    'old_trip_date' => $currentDateStr,
+                    'new_trip_date' => $newDateStr,
+                    'reason' => $reasonClean,
+                    'status' => 'pending',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        });
 
         return redirect()->route('booking.track', ['kode' => $booking->booking_code])
-            ->with('success', "Jadwal kegiatan berhasil diubah ke tanggal {$newDateFormatted}. Reservasi Anda telah diperbarui!");
+            ->with('success', "Pengajuan ganti jadwal dari {$oldDateFormatted} ke {$newDateFormatted} berhasil dikirim dan kini berstatus Menunggu Persetujuan Admin. Anda dapat memantau hasil persetujuan & catatan Admin di halaman ini.");
     }
 }

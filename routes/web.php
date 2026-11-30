@@ -42,6 +42,11 @@ Route::post('/pembayaran/{booking_code}/bukti', [BookingController::class, 'uplo
 Route::get('/lacak-pesanan', [BookingController::class, 'track'])->name('booking.track');
 Route::post('/lacak-pesanan/{booking_code}/ganti-jadwal', [BookingController::class, 'reschedule'])->name('booking.reschedule');
 
+// Endpoint ringan sinkronisasi token CSRF (mencegah 419 Page Expired antar-tab / halaman idle)
+Route::get('/csrf-token', function () {
+    return response()->json(['token' => csrf_token()]);
+})->name('csrf.token');
+
 // ==========================================
 // 2. BACK OFFICE / ROLE ADMIN (ADMINISTRASI YKS)
 // ==========================================
@@ -77,6 +82,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/reservasi', [AdminReservationController::class, 'index'])->name('reservations.index');
         Route::match(['post', 'patch'], '/reservasi/{id}/status', [AdminReservationController::class, 'updateStatus'])->name('reservations.update_status');
         Route::post('/reservasi/{id}/upload-bukti', [AdminReservationController::class, 'uploadProof'])->name('reservations.upload_proof');
+        Route::post('/reservasi/{id}/reschedule/approve', [AdminReservationController::class, 'approveReschedule'])->name('reservations.approve_reschedule');
+        Route::post('/reservasi/{id}/reschedule/reject', [AdminReservationController::class, 'rejectReschedule'])->name('reservations.reject_reschedule');
 
         // 5. Verifikasi Pembayaran
         Route::get('/verifikasi', [AdminVerificationController::class, 'index'])->name('verifications.index');

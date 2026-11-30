@@ -88,7 +88,7 @@
 
                             <div class="package-bottom-row">
                                 <div class="package-price-wrap">
-                                    <span class="package-price-label">{{ str_contains(strtolower($pkg->name), 'jeep') ? 'Harga per Unit (3-4 Org)' : 'Harga per Orang' }}</span>
+                                    <span class="package-price-label">{{ $pkg->is_per_paket ? 'Harga per Paket (' . $pkg->display_capacity . ' Org)' : 'Harga per Orang' }}</span>
                                     <span class="package-price-val">Rp {{ number_format($pkg->price, 0, ',', '.') }}</span>
                                 </div>
                                 <div style="display: flex; gap: 8px;">

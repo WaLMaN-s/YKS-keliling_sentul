@@ -37,7 +37,7 @@
             <span style="font-family: var(--font-heading); font-size: 2.1rem; font-weight: 900; color: var(--accent);">
                 Rp {{ number_format($package->price, 0, ',', '.') }}
             </span>
-            <span style="font-size: 0.85rem; color: var(--text-sub); display: block;">{{ str_contains(strtolower($package->name), 'jeep') ? '/ unit Jeep (3 s/d 4 Orang)' : '/ orang' }}</span>
+            <span style="font-size: 0.85rem; color: var(--text-sub); display: block;">{{ $package->is_per_paket ? '/ paket (Maks. ' . $package->display_capacity . ' Orang)' : '/ orang' }}</span>
         </div>
     </div>
 
@@ -211,7 +211,7 @@
                     <h3 style="font-size: 1.4rem; color: var(--primary); margin-bottom: 18px;">Pesan Paket Ini</h3>
 
                     <div style="background-color: var(--bg-body); border-radius: var(--radius-md); padding: 18px; margin-bottom: 24px;">
-                        <span style="font-size: 0.8rem; color: var(--text-muted);">Harga Resmi:</span>
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">Harga Resmi ({{ $package->is_per_paket ? 'per Paket · Maks. ' . $package->display_capacity . ' Orang' : 'per Orang' }}):</span>
                         <div style="font-family: var(--font-heading); font-size: 2rem; font-weight: 900; color: var(--accent); margin: 4px 0;">
                             Rp {{ number_format($package->price, 0, ',', '.') }}
                         </div>

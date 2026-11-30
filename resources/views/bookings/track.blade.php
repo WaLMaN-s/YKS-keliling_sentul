@@ -116,6 +116,93 @@
                 </div>
             @endif
 
+            {{-- Notifikasi Status Pengajuan Ganti Jadwal (Approval & Notify dari Admin) --}}
+            @if (($booking->reschedule_status ?? null) === 'pending')
+                <div style="background-color: #FFFBEB; border: 1.5px solid #F59E0B; border-radius: var(--radius-lg); padding: 20px 24px; margin-bottom: 24px; box-shadow: 0 4px 14px rgba(245, 158, 11, 0.08);">
+                    <div style="display: flex; gap: 16px; align-items: flex-start;">
+                        <div style="width: 44px; height: 44px; border-radius: 50%; background: #FEF3C7; color: #D97706; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; flex-shrink: 0;">
+                            <i class="bi bi-hourglass-split"></i>
+                        </div>
+                        <div style="flex: 1;">
+                            <span style="display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 6px; background-color: #FEF3C7; color: #92400E;">
+                                GANTI JADWAL · MENUNGGU PERSETUJUAN ADMIN
+                            </span>
+                            <h4 style="color: #92400E; font-size: 1.1rem; font-weight: 800; margin-bottom: 6px;">
+                                Pengajuan Perubahan Jadwal Sedang Ditinjau Admin YKS
+                            </h4>
+                            <p style="color: #4B5563; font-size: 0.88rem; margin-bottom: 10px; line-height: 1.55;">
+                                Anda mengajukan perubahan jadwal keberangkatan dari
+                                <strong>{{ \Carbon\Carbon::parse($booking->trip_date)->translatedFormat('l, d F Y') }}</strong>
+                                ke tanggal baru
+                                <strong>{{ \Carbon\Carbon::parse($booking->reschedule_requested_date)->translatedFormat('l, d F Y') }}</strong>.
+                                @if(!empty($booking->reschedule_reason))
+                                    <br><span style="color: #6B7280;">Alasan: “{{ $booking->reschedule_reason }}”</span>
+                                @endif
+                            </p>
+                            <div style="background: #FFFFFF; border: 1px solid #FDE68A; border-radius: var(--radius-md); padding: 10px 14px; font-size: 0.82rem; color: #78350F;">
+                                <i class="bi bi-info-circle-fill" style="margin-right: 4px;"></i>
+                                Selama pengajuan masih menunggu persetujuan, jadwal keberangkatan resmi tetap tanggal semula dan tombol pengajuan ulang dikunci sementara. Notifikasi persetujuan Admin akan tampil langsung di halaman ini.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @elseif (($booking->reschedule_status ?? null) === 'approved')
+                <div style="background-color: #ECFDF5; border: 1.5px solid #34D399; border-radius: var(--radius-lg); padding: 20px 24px; margin-bottom: 24px; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.08);">
+                    <div style="display: flex; gap: 16px; align-items: flex-start;">
+                        <div style="width: 44px; height: 44px; border-radius: 50%; background: #D1FAE5; color: #059669; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; flex-shrink: 0;">
+                            <i class="bi bi-calendar2-check-fill"></i>
+                        </div>
+                        <div style="flex: 1;">
+                            <span style="display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 6px; background-color: #D1FAE5; color: #065F46;">
+                                NOTIFIKASI ADMIN · GANTI JADWAL DISETUJUI
+                            </span>
+                            <h4 style="color: #065F46; font-size: 1.1rem; font-weight: 800; margin-bottom: 6px;">
+                                Pengajuan Perubahan Jadwal Anda Disetujui!
+                            </h4>
+                            <p style="color: #374151; font-size: 0.88rem; margin-bottom: 10px;">
+                                Jadwal keberangkatan Anda telah resmi diperbarui
+                                @if(!empty($booking->reschedule_previous_date))
+                                    dari <strong>{{ \Carbon\Carbon::parse($booking->reschedule_previous_date)->translatedFormat('d F Y') }}</strong>
+                                @endif
+                                menjadi <strong>{{ \Carbon\Carbon::parse($booking->trip_date)->translatedFormat('l, d F Y') }}</strong>.
+                                @if(!empty($booking->reschedule_responded_at))
+                                    <span style="color: #6B7280; font-size: 0.8rem;">(Dikonfirmasi {{ \Carbon\Carbon::parse($booking->reschedule_responded_at)->translatedFormat('d M Y, H.i') }} WIB)</span>
+                                @endif
+                            </p>
+                            @if(!empty($booking->reschedule_admin_note))
+                                <div style="background: #FFFFFF; border: 1px solid #A7F3D0; border-radius: var(--radius-md); padding: 10px 14px; color: #065F46; font-size: 0.88rem;">
+                                    <strong>Pesan dari Admin YKS:</strong> “{{ $booking->reschedule_admin_note }}”
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            @elseif (($booking->reschedule_status ?? null) === 'rejected')
+                <div style="background-color: #FEF2F2; border: 1.5px solid #F87171; border-radius: var(--radius-lg); padding: 20px 24px; margin-bottom: 24px; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.08);">
+                    <div style="display: flex; gap: 16px; align-items: flex-start;">
+                        <div style="width: 44px; height: 44px; border-radius: 50%; background: #FEE2E2; color: #DC2626; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; flex-shrink: 0;">
+                            <i class="bi bi-calendar-x-fill"></i>
+                        </div>
+                        <div style="flex: 1;">
+                            <span style="display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 6px; background-color: #FEE2E2; color: #991B1B;">
+                                NOTIFIKASI ADMIN · GANTI JADWAL DITOLAK
+                            </span>
+                            <h4 style="color: #991B1B; font-size: 1.1rem; font-weight: 800; margin-bottom: 6px;">
+                                Pengajuan Ganti Jadwal Tidak Disetujui Admin
+                            </h4>
+                            <p style="color: #374151; font-size: 0.88rem; margin-bottom: 10px;">
+                                Pengajuan perubahan ke tanggal <strong>{{ \Carbon\Carbon::parse($booking->reschedule_requested_date)->translatedFormat('l, d F Y') }}</strong> belum dapat disetujui. Jadwal aktif Anda tetap pada <strong>{{ \Carbon\Carbon::parse($booking->trip_date)->translatedFormat('l, d F Y') }}</strong>.
+                            </p>
+                            @if(!empty($booking->reschedule_admin_note))
+                                <div style="background: #FFFFFF; border: 1px solid #FECACA; border-radius: var(--radius-md); padding: 10px 14px; color: #7F1D1D; font-size: 0.88rem;">
+                                    <strong>Alasan / Catatan Admin:</strong> “{{ $booking->reschedule_admin_note }}”
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             <!-- Figma Banner Status Card (Rencana Tersusun / Terkonfirmasi) -->
             <div class="resp-card-pad" style="background-color: #EAF0E7; border: 1px solid #C1D1BE; border-radius: var(--radius-lg); margin-bottom: 24px;">
                 <div style="width: 48px; height: 48px; border-radius: 50%; background: #FFFFFF; color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1.35rem; margin-bottom: 14px; box-shadow: var(--shadow-sm);">
@@ -197,9 +284,15 @@
                             {{ \Carbon\Carbon::parse($booking->trip_date)->translatedFormat('d F Y') }} · 08.00 WIB
                         </strong>
                     </div>
+                    @php
+                        $trackIsPaket = $booking->package ? $booking->package->is_per_paket : false;
+                        $trackCapacity = $booking->package ? $booking->package->display_capacity : 4;
+                    @endphp
                     <div>
-                        <span style="font-size: 0.78rem; color: var(--text-muted); display: block;">Jumlah Peserta / Unit:</span>
-                        <strong style="color: var(--text-dark);">{{ $booking->participant_count }} Orang / Unit</strong>
+                        <span style="font-size: 0.78rem; color: var(--text-muted); display: block;">{{ $trackIsPaket ? 'Jumlah Paket:' : 'Jumlah Peserta:' }}</span>
+                        <strong style="color: var(--text-dark);">
+                            {{ $trackIsPaket ? $booking->participant_count . ' Paket (Maks. ' . ($booking->participant_count * $trackCapacity) . ' Orang)' : $booking->participant_count . ' Orang' }}
+                        </strong>
                     </div>
                     <div>
                         <span style="font-size: 0.78rem; color: var(--text-muted); display: block;">Pemesan:</span>
@@ -261,9 +354,13 @@
                             </span>
                         </div>
 
-                        @if ($booking->can_reschedule)
+                        @if (($booking->reschedule_status ?? null) === 'pending')
+                            <span style="font-size: 0.76rem; background: #FEF3C7; color: #92400E; padding: 6px 12px; border-radius: 99px; font-weight: 700;">
+                                <i class="bi bi-hourglass-split"></i> Menunggu Persetujuan Admin
+                            </span>
+                        @elseif ($booking->can_reschedule)
                             <button type="button" class="btn btn-outline btn-sm" onclick="toggleRescheduleForm()" id="rescheduleToggleBtn">
-                                <i class="bi bi-arrow-repeat"></i> Ganti Jadwal (Min. H-2)
+                                <i class="bi bi-arrow-repeat"></i> Ajukan Ganti Jadwal (Min. H-2)
                             </button>
                         @elseif ($booking->payment_status !== 'Dibatalkan')
                             <span style="font-size: 0.76rem; background: #FEF3C7; color: #92400E; padding: 6px 12px; border-radius: 99px; font-weight: 700;">
@@ -272,18 +369,36 @@
                         @endif
                     </div>
 
-                    @if ($booking->can_reschedule)
+                    @if (($booking->reschedule_status ?? null) === 'pending')
+                        <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: var(--radius-md); padding: 14px 16px; margin-top: 14px;">
+                            <div style="font-weight: 700; font-size: 0.88rem; color: #92400E; margin-bottom: 6px;">
+                                <i class="bi bi-clock-history"></i> Rincian Pengajuan Perubahan Jadwal Anda:
+                            </div>
+                            <div style="font-size: 0.84rem; color: #374151; line-height: 1.6;">
+                                • Jadwal Aktif Saat Ini: <strong>{{ \Carbon\Carbon::parse($booking->trip_date)->translatedFormat('l, d F Y') }}</strong><br>
+                                • Jadwal Baru Diajukan: <strong>{{ \Carbon\Carbon::parse($booking->reschedule_requested_date)->translatedFormat('l, d F Y') }}</strong><br>
+                                • Alasan: {{ $booking->reschedule_reason ?: 'Tidak ada alasan tertulis' }}<br>
+                                @if(!empty($booking->reschedule_requested_at))
+                                    • Diajukan Pada: {{ \Carbon\Carbon::parse($booking->reschedule_requested_at)->translatedFormat('d M Y, H.i') }} WIB
+                                @endif
+                            </div>
+                            <p style="font-size: 0.8rem; color: #78350F; margin: 10px 0 0;">
+                                Mohon menunggu proses persetujuan Admin. Anda akan melihat keputusan Admin & catatan konfirmasi di halaman ini.
+                                Butuh percepatan? <a href="https://wa.me/{{ env('WHATSAPP_NUMBER', '6281210842032') }}?text=Halo%20Admin%20YKS,%20saya%20baru%20mengajukan%20ganti%20jadwal%20untuk%20kode%20{{ urlencode($booking->booking_code) }}." target="_blank" style="color: #B45309; font-weight: 700; text-decoration: underline;">Hubungi WhatsApp Admin ↗</a>
+                            </p>
+                        </div>
+                    @elseif ($booking->can_reschedule)
                         <!-- Collapsible Reschedule Form -->
-                        <div id="rescheduleFormBox" style="display: {{ $errors->has('new_trip_date') ? 'block' : 'none' }}; background: #FFFFFF; border: 1px solid #C1D1BE; border-radius: var(--radius-md); padding: 18px 20px; margin-top: 16px;">
+                        <div id="rescheduleFormBox" style="display: {{ ($errors->has('new_trip_date') || old('new_trip_date')) ? 'block' : 'none' }}; background: #FFFFFF; border: 1px solid #C1D1BE; border-radius: var(--radius-md); padding: 18px 20px; margin-top: 16px;">
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                                 <h5 style="color: var(--primary); font-size: 0.98rem; font-weight: 700; margin: 0;">
-                                    <i class="bi bi-calendar-plus" style="color: var(--accent);"></i> Pilih Tanggal Jelajah Baru
+                                    <i class="bi bi-calendar-plus" style="color: var(--accent);"></i> Ajukan Tanggal Jelajah Baru
                                 </h5>
                                 <button type="button" onclick="toggleRescheduleForm()" style="background: none; border: none; font-size: 1.2rem; color: var(--text-muted); cursor: pointer;" aria-label="Tutup Form">&times;</button>
                             </div>
                             
                             <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 14px;">
-                                Ketentuan: Penggantian jadwal mandiri bebas biaya berlaku minimal <strong>H-2</strong> sebelum hari keberangkatan dan <strong>khusus hari Sabtu & Minggu</strong>. Tanggal baru tersedia mulai <strong>{{ \Carbon\Carbon::today()->addDays(2)->translatedFormat('d F Y') }}</strong>.
+                                Ketentuan: Pengajuan perubahan jadwal berlaku minimal <strong>H-2</strong> sebelum keberangkatan dan <strong>khusus hari Sabtu & Minggu</strong> (mulai <strong>{{ \Carbon\Carbon::today()->addDays(2)->translatedFormat('d F Y') }}</strong>). Setelah diajukan, permohonan akan masuk status <strong>Menunggu Persetujuan Admin</strong> sebelum jadwal resmi diubah.
                             </p>
 
                             <form method="POST" action="{{ route('booking.reschedule', $booking->booking_code) }}">
@@ -328,8 +443,8 @@
                                     <button type="button" class="btn btn-outline btn-sm" onclick="toggleRescheduleForm()">
                                         Batal
                                     </button>
-                                    <button type="submit" class="btn btn-forest btn-sm" onclick="return confirm('Apakah Anda yakin ingin memindahkan jadwal trip ke tanggal baru tersebut?');">
-                                        <i class="bi bi-check-circle"></i> Simpan Jadwal Baru
+                                    <button type="submit" class="btn btn-forest btn-sm" onclick="return confirm('Kirim pengajuan perubahan jadwal ini ke Admin YKS untuk proses persetujuan?');">
+                                        <i class="bi bi-send-check"></i> Ajukan Perubahan Jadwal
                                     </button>
                                 </div>
                             </form>
@@ -401,11 +516,8 @@
                 <div style="display: flex; gap: 12px; flex-wrap: wrap;">
                     <a href="https://wa.me/{{ env('WHATSAPP_NUMBER', '6281210842032') }}?text=Halo%20Admin%20YKS,%20saya%20ingin%20konfirmasi%20status%20reservasi%20dengan%20Kode%20Booking:%20{{ urlencode($booking->booking_code) }}"
                        target="_blank"
-                       class="btn btn-primary" style="flex: 1.2;">
+                       class="btn btn-primary btn-block" style="flex: 1;">
                         <i class="bi bi-whatsapp"></i> Hubungi Admin via WA &nbsp;↗
-                    </a>
-                    <a href="{{ route('payment.show', $booking->booking_code) }}" class="btn btn-outline" style="flex: 1;">
-                        <i class="bi bi-bank"></i> Lihat Rekening & Instruksi Bayar
                     </a>
                 </div>
             </div>
@@ -456,6 +568,7 @@
         const box = document.getElementById('rescheduleFormBox');
         if (box) {
             if (box.style.display === 'none' || box.style.display === '') {
+                if (typeof syncCsrfTokens === 'function') syncCsrfTokens();
                 box.style.display = 'block';
                 renderRescheduleCalendar();
                 box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
