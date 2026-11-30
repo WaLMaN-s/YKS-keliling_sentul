@@ -324,7 +324,6 @@
                 dropdown.classList.remove('show');
             }
         }
-        }
     });
 
     // Sinkronisasi otomatis token CSRF agar form tidak 419 Page Expired saat pindah tab / halaman idle / browser back
