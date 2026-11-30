@@ -485,16 +485,13 @@
                         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; color: #065F46; font-weight: 600; background-color: #EBF8F2; padding: 14px 18px; border-radius: var(--radius-md); border: 1px solid #A7E3CB;">
                             <div style="display: flex; align-items: center; gap: 10px;">
                                 <i class="bi bi-check-circle-fill" style="font-size: 1.2rem; color: #10b981;"></i>
-                                <span>Bukti transfer telah terunggah.</span>
-                                @if($trackProofUrl)
-                                    <a href="{{ $trackProofUrl }}" target="_blank" style="text-decoration: underline; color: #065F46; font-size: 0.82rem; margin-left: 6px;">
-                                        Lihat Bukti ↗
-                                    </a>
-                                @endif
+                                <span>Bukti transfer telah terunggah dan tercatat di sistem.</span>
                             </div>
-                            <a href="{{ route('payment.show', $booking->booking_code) }}" class="btn btn-outline btn-sm">
-                                Ganti Bukti Transfer
-                            </a>
+                            @if($trackProofUrl)
+                                <a href="{{ $trackProofUrl }}" target="_blank" class="btn btn-outline btn-sm" style="background: #FFFFFF; border-color: #A7E3CB; color: #065F46;">
+                                    <i class="bi bi-eye"></i> Lihat Bukti Transfer ↗
+                                </a>
+                            @endif
                         </div>
                     @else
                         <div style="background-color: #FEF3C7; border: 1px solid #FCD34D; padding: 18px 20px; border-radius: var(--radius-md);">
@@ -516,9 +513,14 @@
                 <div style="display: flex; gap: 12px; flex-wrap: wrap;">
                     <a href="https://wa.me/{{ env('WHATSAPP_NUMBER', '6281210842032') }}?text=Halo%20Admin%20YKS,%20saya%20ingin%20konfirmasi%20status%20reservasi%20dengan%20Kode%20Booking:%20{{ urlencode($booking->booking_code) }}"
                        target="_blank"
-                       class="btn btn-primary btn-block" style="flex: 1;">
+                       class="btn btn-primary" style="flex: 1.2;">
                         <i class="bi bi-whatsapp"></i> Hubungi Admin via WA &nbsp;↗
                     </a>
+                    @if (!$booking->payment_proof || $booking->has_active_rejection)
+                        <a href="{{ route('payment.show', $booking->booking_code) }}" class="btn btn-outline" style="flex: 1;">
+                            <i class="bi bi-bank"></i> Lihat Rekening & Instruksi Bayar
+                        </a>
+                    @endif
                 </div>
             </div>
 

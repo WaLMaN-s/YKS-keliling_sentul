@@ -505,6 +505,12 @@
 
     document.addEventListener('DOMContentLoaded', function() {
         if (packageSelect) {
+            packageSelect.addEventListener('change', function() {
+                onPackageChange(this);
+            });
+            packageSelect.addEventListener('input', function() {
+                onPackageChange(this);
+            });
             onPackageChange(packageSelect);
         }
         renderBookingCalendar();

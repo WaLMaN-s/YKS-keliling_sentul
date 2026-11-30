@@ -12,7 +12,7 @@ return new class extends Migration
         // 1. Tambah kolom workflow persetujuan ganti jadwal (reschedule) pada yks_bookings
         Schema::table('yks_bookings', function (Blueprint $table) {
             if (!Schema::hasColumn('yks_bookings', 'reschedule_status')) {
-                $table->string('reschedule_status', 30)->nullable()->after('reservation_status');
+                $table->string('reschedule_status', 30)->nullable()->after('payment_status');
             }
             if (!Schema::hasColumn('yks_bookings', 'reschedule_requested_date')) {
                 $table->date('reschedule_requested_date')->nullable()->after('reschedule_status');
